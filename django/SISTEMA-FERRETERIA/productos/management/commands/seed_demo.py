@@ -71,14 +71,14 @@ class Command(BaseCommand):
                                                     stock_resultante=stock, motivo='Stock inicial (demo)')
 
         clientes = [
-            ('DNI', '12345678', 'Juan Pérez', '999111222'),
-            ('DNI', '45678912', 'Rosa Huamán', '988222333'),
-            ('RUC', '20601234567', 'Constructora Los Andes SAC', '044556677'),
-            ('DNI', '70123456', 'Miguel Torres', '977333444'),
+            ('DNI', '12345678', 'Juan Pérez', '999111222', ''),
+            ('DNI', '45678912', 'Rosa Huamán', '988222333', ''),
+            ('RUC', '20601234567', 'Constructora Los Andes SAC', '044556677', 'Av. España 510, Trujillo'),
+            ('DNI', '70123456', 'Miguel Torres', '977333444', ''),
         ]
-        for tipo, num, nom, tel in clientes:
+        for tipo, num, nom, tel, direc in clientes:
             Cliente.objects.get_or_create(numero_documento=num,
-                                          defaults={'tipo_documento': tipo, 'nombre': nom, 'telefono': tel})
+                                          defaults={'tipo_documento': tipo, 'nombre': nom, 'telefono': tel, 'direccion': direc})
 
         if opts['usuarios']:
             cuentas_iniciales = (
@@ -120,24 +120,30 @@ class Command(BaseCommand):
                                                {'producto': prod['CAB-001'], 'cantidad': 200}])
 
         # Ventas distribuidas en los últimos 7 días
-        rnd = random.Random(42)
-        clientes = list(Cliente.objects.all()) + [None, None]
-        vendibles = ['MAR-001', 'DES-001', 'ALI-001', 'CAB-001', 'PIN-001', 'TUB-001', 'TOR-001', 'CEM-001', 'CAN-001']
-        metodos = ['EFECTIVO', 'EFECTIVO', 'YAPE', 'PLIN', 'TARJETA']
-        ahora = timezone.now()
-        for dia in range(6, -1, -1):
-            for _ in range(rnd.randint(2, 4)):
-                codigos = rnd.sample(vendibles, rnd.randint(1, 3))
-                detalles = [{'producto': prod[c], 'cantidad': rnd.randint(1, 4)} for c in codigos
-                            if c in prod and prod[c].stock_actual > 6]
-                if not detalles:
-                    continue
-                v = ventas_services.registrar_venta(vendedor=rnd.choice([admin, vendedor]), cliente=rnd.choice(clientes),
-                                                    detalles=detalles, metodo_pago=rnd.choice(metodos),
-                                                    origen=rnd.choice(['MOSTRADOR', 'MOSTRADOR', 'MOVIL']))
-                Venta.objects.filter(pk=v.pk).update(fecha=ahora - timedelta(days=dia, hours=rnd.randint(0, 8)))
-                for c in codigos:
-                    prod[c].refresh_from_db()
+        from django.conf import settings as django_settings
+        caja_previa = django_settings.CAJA.get('OBLIGATORIA', True)
+        django_settings.CAJA['OBLIGATORIA'] = False
+        try:
+            rnd = random.Random(42)
+            clientes = list(Cliente.objects.all()) + [None, None]
+            vendibles = ['MAR-001', 'DES-001', 'ALI-001', 'CAB-001', 'PIN-001', 'TUB-001', 'TOR-001', 'CEM-001', 'CAN-001']
+            metodos = ['EFECTIVO', 'EFECTIVO', 'YAPE', 'PLIN', 'TARJETA']
+            ahora = timezone.now()
+            for dia in range(6, -1, -1):
+                for _ in range(rnd.randint(2, 4)):
+                    codigos = rnd.sample(vendibles, rnd.randint(1, 3))
+                    detalles = [{'producto': prod[c], 'cantidad': rnd.randint(1, 4)} for c in codigos
+                                if c in prod and prod[c].stock_actual > 6]
+                    if not detalles:
+                        continue
+                    v = ventas_services.registrar_venta(vendedor=rnd.choice([admin, vendedor]), cliente=rnd.choice(clientes),
+                                                        detalles=detalles, metodo_pago=rnd.choice(metodos),
+                                                        origen=rnd.choice(['MOSTRADOR', 'MOSTRADOR', 'MOVIL']))
+                    Venta.objects.filter(pk=v.pk).update(fecha=ahora - timedelta(days=dia, hours=rnd.randint(0, 8)))
+                    for c in codigos:
+                        prod[c].refresh_from_db()
+        finally:
+            django_settings.CAJA['OBLIGATORIA'] = caja_previa
 
         # Pedidos pendientes (web y WhatsApp) para la bandeja de aprobación
         if not Pedido.objects.filter(estado='PENDIENTE').exists():
