@@ -24,7 +24,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument('--usuarios', action='store_true',
-                            help='Crea también demo_admin y demo_vendedor (clave: Demo1234!)')
+                            help='Crea también admin_cr y vendedor_cr')
         parser.add_argument('--movimientos', action='store_true',
                             help='Fuerza la creación de compras, ventas y pedidos de ejemplo')
 
@@ -81,10 +81,17 @@ class Command(BaseCommand):
                                           defaults={'tipo_documento': tipo, 'nombre': nom, 'telefono': tel})
 
         if opts['usuarios']:
-            for username, rol, nombre in (('demo_admin', 'ADMIN', 'Luis'), ('demo_vendedor', 'VENDEDOR', 'Franco')):
+            cuentas_iniciales = (
+                ('admin_cr', 'Ferreteria2026!', 'ADMIN', 'Luis', 'admin@ferreteriacr.pe', True),
+                ('vendedor_cr', 'Ventas2026!', 'VENDEDOR', 'Franco', 'ventas@ferreteriacr.pe', False),
+            )
+            for username, clave, rol, nombre, correo, es_super in cuentas_iniciales:
                 if not Usuario.objects.filter(username=username).exists():
-                    Usuario.objects.create_user(username=username, password='Demo1234!', rol=rol,
-                                                first_name=nombre, email=f'{username}@ferreteria.local')
+                    Usuario.objects.create_user(
+                        username=username, password=clave, rol=rol,
+                        first_name=nombre, email=correo,
+                        is_staff=es_super, is_superuser=es_super,
+                    )
 
         if opts['movimientos'] or not Venta.objects.exists():
             self._movimientos(prov_norte, prov_lima)
