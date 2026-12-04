@@ -127,4 +127,14 @@ def cerrar(*, caja, usuario, monto_contado, observacion=''):
     caja.diferencia = contado - esperado
     caja.observacion = (observacion or '').strip()[:250]
     caja.save()
+
+    if caja.diferencia < 0:
+        from auditoria.notificaciones_cliente import enviar_notificacion
+        faltante = abs(caja.diferencia)
+        detalle = (f'La caja #{caja.pk} de {caja.usuario.username} cerró con faltante de S/ {faltante} '
+                   f'(esperado S/ {caja.monto_esperado}, contado S/ {caja.monto_contado}).')
+        transaction.on_commit(lambda: enviar_notificacion(
+            'CAJA_FALTANTE', f'Faltante en caja #{caja.pk} (S/ {faltante})', detalle,
+            nivel='ADVERTENCIA', modulo='caja', referencia_id=str(caja.pk),
+        ))
     return caja

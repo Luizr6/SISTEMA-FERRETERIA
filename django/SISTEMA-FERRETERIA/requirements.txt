@@ -7,5 +7,5 @@ drf-spectacular==0.30.0
 reportlab>=4.2,<6
 sqlparse==0.6.0
 tzdata==2026.3
-# Opcional, solo si usaran PostgreSQL (variable POSTGRES_DB en .env):
-# psycopg[binary]>=3.2
+gunicorn>=22.0,<24
+psycopg[binary]>=3.2

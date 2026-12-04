@@ -1,0 +1,182 @@
+# ==============================================================================
+# Render Blueprint - Sistema Integrado de Ferretería C&R
+# Ubicación: raíz del repositorio (render.yaml)
+# Despliega: PostgreSQL 16 + Django (:8000) + Spring Reportes (:8081)
+#            + Spring Notificaciones (:8082) + Panel Web React (Static Site)
+# ==============================================================================
+
+databases:
+  - name: ferreteria-db
+    databaseName: ferreteria
+    user: ferreteria_user
+    plan: free
+
+envVarGroups:
+  - name: ferreteria-shared-secrets
+    envVars:
+      # Compartidos entre Django y ambos microservicios Spring Boot (JWT y X-API-Key)
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: MS_API_KEY
+        generateValue: true
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. Backend Principal - Django REST Framework
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: ferreteria-django
+    runtime: python
+    plan: free
+    rootDir: django/SISTEMA-FERRETERIA
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && gunicorn ferreteria.wsgi:application --bind 0.0.0.0:$PORT --workers 2
+    envVars:
+      - fromGroup: ferreteria-shared-secrets
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_ALLOWED_HOSTS
+        value: "*"
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://ferreteria-admin.onrender.com
+      - key: FRONTEND_URL
+        value: https://ferreteria-admin.onrender.com
+      # Base de datos PostgreSQL compartida
+      - key: POSTGRES_DB
+        fromDatabase:
+          name: ferreteria-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: ferreteria-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: ferreteria-db
+          property: password
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: ferreteria-db
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: ferreteria-db
+          property: port
+      # Microservicios Spring Boot
+      - key: MS_AUDITORIA_URL
+        value: https://ferreteria-reportes-ms.onrender.com/api/auditoria/eventos
+      - key: MS_REPORTES_URL
+        value: https://ferreteria-reportes-ms.onrender.com/api
+      - key: MS_NOTIFICACIONES_URL
+        value: https://ferreteria-notificaciones-ms.onrender.com/api/notificaciones/eventos
+      # IA Groq (se ingresa en el panel de Render al desplegar)
+      - key: GROQ_API_KEY
+        sync: false
+
+  # ----------------------------------------------------------------------------
+  # 2. Microservicio 1 - Facturación, Reportes, Cierre Diario y Auditoría
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: ferreteria-reportes-ms
+    runtime: docker
+    plan: free
+    rootDir: Spring/ferreteria-reportes-ms
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - fromGroup: ferreteria-shared-secrets
+      - key: DB_HOST
+        fromDatabase:
+          name: ferreteria-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: ferreteria-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: ferreteria-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: ferreteria-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: ferreteria-db
+          property: password
+      - key: CORS_ORIGENES
+        value: https://ferreteria-admin.onrender.com
+      - key: MS_NOTIFICACIONES_URL
+        value: https://ferreteria-notificaciones-ms.onrender.com/api/notificaciones/eventos
+
+  # ----------------------------------------------------------------------------
+  # 3. Microservicio 2 - Notificaciones SMTP con Spring Security
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: ferreteria-notificaciones-ms
+    runtime: docker
+    plan: free
+    rootDir: Spring/ferreteria-notificaciones-ms
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - fromGroup: ferreteria-shared-secrets
+      - key: DB_HOST
+        fromDatabase:
+          name: ferreteria-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: ferreteria-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: ferreteria-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: ferreteria-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: ferreteria-db
+          property: password
+      - key: CORS_ORIGENES
+        value: https://ferreteria-admin.onrender.com
+      # Correo SMTP real (Gmail App Password - se ingresa en Render)
+      - key: MAIL_HOST
+        value: smtp.gmail.com
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_STARTTLS
+        value: "true"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: NOTIF_ADMIN_EMAIL
+        sync: false
+
+  # ----------------------------------------------------------------------------
+  # 4. Panel Web - React + Vite + Tailwind (Static Site)
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: ferreteria-admin
+    runtime: static
+    rootDir: ferreteria-admin
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://ferreteria-django.onrender.com/api
+      - key: VITE_REPORTES_URL
+        value: https://ferreteria-reportes-ms.onrender.com/api
+      - key: VITE_NOTIFICACIONES_URL
+        value: https://ferreteria-notificaciones-ms.onrender.com/api

@@ -146,6 +146,28 @@ def registrar_venta(*, vendedor, cliente, detalles, observacion='', metodo_pago=
             producto=p, tipo='SALIDA', cantidad=-cantidad, stock_resultante=p.stock_actual,
             motivo=f'Venta {venta.numero}', usuario=vendedor,
         )
+
+    from auditoria.notificaciones_cliente import enviar_notificacion
+    cliente_txt = cliente.nombre if cliente else 'Cliente general'
+    resumen_venta = (f'Comprobante {venta.numero} ({metodo_pago} · {origen}) para {cliente_txt} '
+                     f'por S/ {venta.total} (atendió {vendedor.username}).')
+    criticos = [(productos[pk].codigo, productos[pk].nombre, productos[pk].stock_actual, productos[pk].stock_minimo)
+                for pk in cantidades if productos[pk].stock_actual <= productos[pk].stock_minimo]
+
+    def _notificar_venta():
+        enviar_notificacion('VENTA_REGISTRADA', f'Venta {venta.numero} · S/ {venta.total}', resumen_venta,
+                            nivel='INFO', modulo='ventas', referencia_id=venta.numero)
+        for cod, nom, act, minimo in criticos:
+            agotado = act == 0
+            enviar_notificacion(
+                'STOCK_AGOTADO' if agotado else 'STOCK_CRITICO',
+                f'{"Producto agotado" if agotado else "Stock bajo"}: {nom}',
+                f'Tras la venta {venta.numero}, {nom} ({cod}) quedó con {act} und. (mínimo: {minimo}).',
+                nivel='CRITICO' if agotado else 'ADVERTENCIA',
+                modulo='productos', referencia_id=cod,
+            )
+
+    transaction.on_commit(_notificar_venta)
     return venta
 
 
@@ -170,6 +192,14 @@ def anular_venta(*, venta, usuario, motivo):
     venta.fecha_anulacion = timezone.now()
     venta.motivo_anulacion = motivo
     venta.save(update_fields=['estado', 'anulada_por', 'fecha_anulacion', 'motivo_anulacion'])
+
+    from auditoria.notificaciones_cliente import enviar_notificacion
+    detalle_anulacion = (f'La venta {venta.numero} por S/ {venta.total} fue anulada por '
+                         f'{usuario.username}. Motivo: {motivo}')
+    transaction.on_commit(lambda: enviar_notificacion(
+        'VENTA_ANULADA', f'Venta anulada {venta.numero}', detalle_anulacion,
+        nivel='ADVERTENCIA', modulo='ventas', referencia_id=venta.numero,
+    ))
     return venta
 
 

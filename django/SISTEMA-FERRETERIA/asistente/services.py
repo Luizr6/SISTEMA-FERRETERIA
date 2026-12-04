@@ -153,7 +153,7 @@ def resumen_basico(f):
         partes.append('Inventario en orden: ningún producto en stock mínimo.')
     if f['pedidos_por_confirmar']:
         partes.append(f'Tienes {f["pedidos_por_confirmar"]} pedido(s) por confirmar '
-                      f'({f["pedidos_por_confirmar_whatsapp"]} por WhatsApp).')
+                    f'({f["pedidos_por_confirmar_whatsapp"]} por WhatsApp).')
     if f['ordenes_compra_por_recibir']:
         partes.append(f'Órdenes de compra por recibir: {f["ordenes_compra_por_recibir"]}'
                       + (f' ({f["ordenes_compra_atrasadas"]} atrasada(s)).' if f['ordenes_compra_atrasadas'] else '.'))

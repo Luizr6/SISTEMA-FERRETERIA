@@ -167,6 +167,7 @@ export const notificacionesService = {
   salud: () => axios.get(`${NOTIFICACIONES_URL}/salud`, { timeout: 4000 }).then(d),
   listar: (params = {}) => notificacionesMs.get('/notificaciones', { params }).then(d),
   resumen: (dias = 7) => notificacionesMs.get('/notificaciones/resumen', { params: { dias } }).then(d),
+  enviar: (data) => notificacionesMs.post('/notificaciones/eventos', data).then(d),
   probar: (data = {}) => notificacionesMs.post('/notificaciones/probar', data).then(d),
 }
 // Caja de cada vendedor: apertura, movimientos (ingreso/egreso) y cierre con arqueo
