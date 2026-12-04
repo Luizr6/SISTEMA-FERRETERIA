@@ -53,9 +53,11 @@ class AlertasWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         if (!sesion.isLoggedIn()) return Result.success()
         val repo = Repositorio(applicationContext)
         val avisos = mutableListOf<Aviso>()
+        var algunaOk = false
 
         val pedidos = repo.resumenPedidos()
         if (pedidos is Resource.Success) {
+            algunaOk = true
             val n = pedidos.data.pendientes ?: 0
             val wa = pedidos.data.pendientesPorOrigen?.get("WHATSAPP") ?: 0
             if (n > 0) {
@@ -69,6 +71,7 @@ class AlertasWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
         val chats = repo.conversaciones()
         if (chats is Resource.Success) {
+            algunaOk = true
             val sinLeer = chats.data.filter { (it.noLeidos ?: 0) > 0 }
             val total = sinLeer.sumOf { it.noLeidos ?: 0 }
             if (total > 0) {
@@ -81,6 +84,7 @@ class AlertasWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         if (sesion.isAdmin()) {
             val alertas = repo.alertas()
             if (alertas is Resource.Success) {
+                algunaOk = true
                 alertas.data.alertas.orEmpty()
                     .filter { it.tipo != "PEDIDOS_PENDIENTES" } // ya se avisa arriba
                     .forEach { a ->
@@ -90,6 +94,7 @@ class AlertasWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             }
         }
 
+        if (!algunaOk) return Result.retry()
         notificarNuevos(avisos)
         return Result.success()
     }

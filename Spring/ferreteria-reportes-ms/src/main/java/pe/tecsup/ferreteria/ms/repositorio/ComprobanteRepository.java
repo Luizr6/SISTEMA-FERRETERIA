@@ -30,6 +30,8 @@ public interface ComprobanteRepository extends JpaRepository<Comprobante, Long> 
 
     long countByFechaEmisionGreaterThanEqualAndFechaEmisionLessThan(Instant desde, Instant hasta);
 
+    long countByEstadoAndFechaEmisionGreaterThanEqualAndFechaEmisionLessThan(String estado, Instant desde, Instant hasta);
+
     /** Comprobantes emitidos cuya venta ya fue anulada en Django (hay que darlos de baja). */
     @Query(value = """
             select c.id from ms_comprobante c

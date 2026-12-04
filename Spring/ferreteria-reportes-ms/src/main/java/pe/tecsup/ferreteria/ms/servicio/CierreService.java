@@ -38,14 +38,16 @@ public class CierreService {
     private final CierreDiarioRepository repo;
     private final ComprobanteRepository comprobantes;
     private final AuditoriaService auditoria;
+    private final NotificacionesCliente notificaciones;
     private final ZoneId zona;
 
     public CierreService(ReporteService reportes, CierreDiarioRepository repo, ComprobanteRepository comprobantes,
-                         AuditoriaService auditoria, FerreteriaProperties props) {
+                         AuditoriaService auditoria, NotificacionesCliente notificaciones, FerreteriaProperties props) {
         this.reportes = reportes;
         this.repo = repo;
         this.comprobantes = comprobantes;
         this.auditoria = auditoria;
+        this.notificaciones = notificaciones;
         this.zona = props.zona();
     }
 
@@ -63,7 +65,7 @@ public class CierreService {
         BigDecimal otros = v.total().subtract(efectivo).setScale(2, RoundingMode.HALF_UP);
         Instant desde = fecha.atStartOfDay(zona).toInstant();
         Instant hasta = fecha.plusDays(1).atStartOfDay(zona).toInstant();
-        long emitidos = comprobantes.countByFechaEmisionGreaterThanEqualAndFechaEmisionLessThan(desde, hasta);
+        long emitidos = comprobantes.countByEstadoAndFechaEmisionGreaterThanEqualAndFechaEmisionLessThan("EMITIDO", desde, hasta);
 
         List<String> alertas = new ArrayList<>();
         for (Caja a : abiertas) {
@@ -91,6 +93,17 @@ public class CierreService {
         auditoria.registrarInterno("CIERRE_DIARIO", "Cierre del " + fecha + ": " + v.ventasCompletadas()
                 + " venta(s) por S/ " + v.total().toPlainString() + ", " + alertas.size() + " alerta(s)", quien, null,
                 alertas.isEmpty() ? NivelEvento.INFO : NivelEvento.ADVERTENCIA, "cierre");
+        String resumenNotif = "Ventas completadas: " + v.ventasCompletadas()
+                + " | Total vendido: S/ " + v.total().toPlainString()
+                + " | Comprobantes emitidos: " + emitidos
+                + (alertas.isEmpty() ? "\nSin alertas." : "\nAlertas:\n- " + String.join("\n- ", alertas));
+        notificaciones.enviar(
+                "CIERRE_DIARIO",
+                alertas.isEmpty() ? "INFO" : "ADVERTENCIA",
+                "cierre",
+                "Cierre diario del " + fecha + " (" + v.ventasCompletadas() + " ventas)",
+                resumenNotif,
+                fecha.toString());
         log.info("Cierre del {} generado ({}): {} alertas", fecha, origen, alertas.size());
         return CierreResponse.de(guardado);
     }

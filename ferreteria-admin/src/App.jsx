@@ -16,6 +16,7 @@ import WhatsApp from './pages/WhatsApp'
 import Reportes from './pages/Reportes'
 import Usuarios from './pages/Usuarios'
 import Bitacora from './pages/Bitacora'
+import Notificaciones from './pages/Notificaciones'
 
 export default function App() {
   return (
@@ -38,6 +39,7 @@ export default function App() {
             <Route path="/reportes" element={<Reportes />} />
             <Route path="/usuarios" element={<Usuarios />} />
             <Route path="/bitacora" element={<Bitacora />} />
+            <Route path="/notificaciones" element={<Notificaciones />} />
           </Route>
         </Route>
       </Route>

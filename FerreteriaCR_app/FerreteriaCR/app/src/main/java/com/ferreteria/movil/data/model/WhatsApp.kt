@@ -12,7 +12,10 @@ data class Conversacion(
     @SerializedName("ultimo_texto") val ultimoTexto: String? = null,
     @SerializedName("no_leidos") val noLeidos: Int? = null,
     @SerializedName("total_mensajes") val totalMensajes: Int? = null,
-    @SerializedName("bot_activo") val botActivo: Boolean? = null
+    @SerializedName("bot_activo") val botActivo: Boolean? = null,
+    /** El cliente pidió hablar con una persona (se limpia cuando un vendedor responde). */
+    @SerializedName("asesor_solicitado") val asesorSolicitado: String? = null,
+    @SerializedName("pausa_automatica") val pausaAutomatica: Boolean? = null
 ) {
     val nombreVisible: String
         get() = clienteNombre?.takeIf { it.isNotBlank() }

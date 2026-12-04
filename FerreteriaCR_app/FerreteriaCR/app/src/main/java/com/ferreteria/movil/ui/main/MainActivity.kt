@@ -106,7 +106,7 @@ class MainActivity : BaseActivity() {
         } else {
             tx.add(R.id.contenedor, crear(itemId), tag(itemId))
         }
-        tx.commitNow()
+        if (fm.isStateSaved) tx.commitAllowingStateLoss() else tx.commitNow()
     }
 
     /** Números rojos: pedidos por confirmar y mensajes de WhatsApp sin leer. */

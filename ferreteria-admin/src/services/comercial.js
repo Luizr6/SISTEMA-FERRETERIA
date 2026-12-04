@@ -5,26 +5,34 @@ const d = (r) => r.data
 
 // Servicio de facturación y reportes en Spring Boot (puerto 8081). Usa el mismo token de Django.
 export const REPORTES_URL = import.meta.env.VITE_REPORTES_URL || 'http://localhost:8081/api'
+// Segundo microservicio Spring Boot: notificaciones por correo SMTP (puerto 8082).
+export const NOTIFICACIONES_URL = import.meta.env.VITE_NOTIFICACIONES_URL || 'http://localhost:8082/api'
 
-const spring = axios.create({ baseURL: REPORTES_URL, timeout: 20000 })
-spring.interceptors.request.use((config) => {
-  if (storage.access) config.headers.Authorization = `Bearer ${storage.access}`
-  return config
-})
-// Si el token venció se renueva una vez con Django. Un 401 de Spring nunca cierra la sesión.
-spring.interceptors.response.use((r) => r, async (error) => {
-  const original = error.config
-  if (error.response?.status === 401 && original && !original._retry && storage.refresh) {
-    original._retry = true
-    try {
-      original.headers.Authorization = `Bearer ${await renovarSesion()}`
-      return spring(original)
-    } catch {
-      // se informa el error original
+function crearClienteSpring(baseURL) {
+  const cliente = axios.create({ baseURL, timeout: 20000 })
+  cliente.interceptors.request.use((config) => {
+    if (storage.access) config.headers.Authorization = `Bearer ${storage.access}`
+    return config
+  })
+  // Si el token venció se renueva una vez con Django. Un 401 de Spring nunca cierra la sesión.
+  cliente.interceptors.response.use((r) => r, async (error) => {
+    const original = error.config
+    if (error.response?.status === 401 && original && !original._retry && storage.refresh) {
+      original._retry = true
+      try {
+        original.headers.Authorization = `Bearer ${await renovarSesion()}`
+        return cliente(original)
+      } catch {
+        // se informa el error original
+      }
     }
-  }
-  return Promise.reject(error)
-})
+    return Promise.reject(error)
+  })
+  return cliente
+}
+
+const spring = crearClienteSpring(REPORTES_URL)
+const notificacionesMs = crearClienteSpring(NOTIFICACIONES_URL)
 
 /** Descarga un archivo (PDF o Excel) que exige el token. */
 async function descargar(ruta, params, nombre) {
@@ -52,9 +60,14 @@ export const ventasService = {
     const ventana = window.open('', '_blank')
     let data
     try {
-      ({ data } = await spring.get(`/comprobantes/venta/${id}/pdf`, { params: { formato }, responseType: 'blob' }))
-    } catch {
-      ({ data } = await api.get(`/ventas/${id}/comprobante/`, { params: { formato }, responseType: 'blob' }))
+      try {
+        ({ data } = await spring.get(`/comprobantes/venta/${id}/pdf`, { params: { formato }, responseType: 'blob' }))
+      } catch {
+        ({ data } = await api.get(`/ventas/${id}/comprobante/`, { params: { formato }, responseType: 'blob' }))
+      }
+    } catch (err) {
+      ventana?.close()
+      throw err
     }
     const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }))
     if (ventana) ventana.location.href = url
@@ -147,6 +160,14 @@ export const facturacionService = {
 export const cierresService = {
   listar: () => spring.get(`/cierres`).then(d),
   ejecutar: (fecha) => spring.post(`/cierres/ejecutar`, null, { params: fecha ? { fecha } : {} }).then(d),
+}
+
+// --- Spring Boot (:8082): notificaciones por correo SMTP (solo Administrador) ---
+export const notificacionesService = {
+  salud: () => axios.get(`${NOTIFICACIONES_URL}/salud`, { timeout: 4000 }).then(d),
+  listar: (params = {}) => notificacionesMs.get('/notificaciones', { params }).then(d),
+  resumen: (dias = 7) => notificacionesMs.get('/notificaciones/resumen', { params: { dias } }).then(d),
+  probar: (data = {}) => notificacionesMs.post('/notificaciones/probar', data).then(d),
 }
 // Caja de cada vendedor: apertura, movimientos (ingreso/egreso) y cierre con arqueo
 export const cajaService = {

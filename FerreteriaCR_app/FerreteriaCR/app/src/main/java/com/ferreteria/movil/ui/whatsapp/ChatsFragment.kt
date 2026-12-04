@@ -189,9 +189,12 @@ class ChatAdapter(private val alTocar: (Conversacion) -> Unit) : RecyclerView.Ad
         b.fila.setBackgroundColor(ctx.getColor(if (noLeidos > 0) R.color.ambar_fondo else R.color.superficie))
 
         val pausado = c.botActivo == false
-        b.txtEtiqueta.visible(pausado)
-        if (pausado) {
-            Formato.pintarEtiqueta(b.txtEtiqueta, R.color.ambar_texto, R.color.ambar_suave, "Bot en pausa · atiende un vendedor")
+        val pidioAsesor = !c.asesorSolicitado.isNullOrBlank()
+        b.txtEtiqueta.visible(pausado || pidioAsesor)
+        when {
+            pidioAsesor -> Formato.pintarEtiqueta(b.txtEtiqueta, R.color.rojo, R.color.rojo_fondo,
+                if (pausado) "Pidió un asesor · respóndele" else "Pidió un asesor (fuera de horario)")
+            pausado -> Formato.pintarEtiqueta(b.txtEtiqueta, R.color.ambar_texto, R.color.ambar_suave, "Bot en pausa · atiende un vendedor")
         }
         b.root.setOnClickListener { alTocar(c) }
     }

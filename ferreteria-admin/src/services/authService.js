@@ -15,10 +15,15 @@ export async function login(username, password) {
 }
 
 export function logout() {
-  // Anula el refresh en el servidor (sesión de 30 días); si falla, igual se cierra aquí
+  // Anula el refresh en el servidor (sesión de 30 días); se capturan los tokens antes de limpiar storage
   const refresh = storage.refresh
-  if (refresh) api.post('/auth/logout/', { refresh }).catch(() => {})
+  const access = storage.access
   storage.clear()
+  if (refresh) {
+    api.post('/auth/logout/', { refresh }, {
+      headers: access ? { Authorization: `Bearer ${access}` } : {},
+    }).catch(() => {})
+  }
 }
 
 export function getStoredUser() {

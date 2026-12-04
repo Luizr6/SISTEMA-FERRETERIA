@@ -201,6 +201,14 @@ def crear_pedido(*, detalles, origen='WEB', cliente=None, creado_por=None,
     pedido.total_estimado = calcular_totales([(productos[pk].precio_venta, c) for pk, c in cantidades.items()])[2]
     pedido.numero = f'P-{pedido.pk:06d}'
     pedido.save(update_fields=['total_estimado', 'numero'])
+
+    from auditoria.notificaciones_cliente import enviar_notificacion
+    quien = pedido.contacto_nombre or 'Cliente'
+    resumen = f'Pedido {pedido.numero} ({pedido.origen}) de {quien} por S/ {pedido.total_estimado}.'
+    transaction.on_commit(lambda: enviar_notificacion(
+        'PEDIDO_NUEVO', f'Nuevo pedido {pedido.numero}', resumen,
+        nivel='INFO', modulo='ventas', referencia_id=pedido.numero,
+    ))
     return pedido
 
 

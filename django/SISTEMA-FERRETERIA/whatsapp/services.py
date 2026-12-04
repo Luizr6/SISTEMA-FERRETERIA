@@ -1,4 +1,6 @@
 """Orquestación: mensaje entrante -> guardar -> bot (IA o reglas) -> responder (CU14-CU16)."""
+import logging
+
 from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
@@ -6,6 +8,8 @@ from django.utils import timezone
 from ventas.models import Cliente
 from . import bot_ia, cliente_meta, horario
 from .models import Conversacion, Mensaje
+
+log = logging.getLogger('ferreteria.whatsapp')
 
 
 def _conversacion(telefono, nombre=''):
@@ -70,6 +74,14 @@ def procesar_entrante(*, telefono, texto, nombre='', wa_message_id=None):
         conv.save(update_fields=campos)
         entrante.intencion = 'ASESOR'
         entrante.save(update_fields=['intencion'])
+        from auditoria.notificaciones_cliente import enviar_notificacion
+        etiqueta = 'en horario de atención' if atiende else 'fuera de horario'
+        enviar_notificacion(
+            'WHATSAPP_ASESOR',
+            f'Cliente pidió asesor por WhatsApp (+{conv.telefono})',
+            f'{conv.nombre or conv.telefono} solicitó hablar con un asesor ({etiqueta}): "{texto[:200]}"',
+            nivel='ADVERTENCIA', modulo='whatsapp', referencia_id=conv.telefono,
+        )
         return entrante, enviar(conv, horario.mensaje_asesor(atiende), intencion='ASESOR')
 
     # IA si hay GROQ_API_KEY (entiende lenguaje natural); si no o si falla, el bot por reglas
@@ -102,5 +114,13 @@ def procesar_webhook(payload):
                     procesar_entrante(telefono=telefono, texto=texto, nombre=nombres.get(telefono, ''),
                                       wa_message_id=m.get('id'))
                     procesados += 1
-            # value.statuses (entregado / leído) se ignoran en esta versión
+            # Estados de los mensajes enviados (sent, delivered, read, failed). Si Meta no pudo entregar
+            # la respuesta, el motivo queda en Mensaje.error y se ve en el panel ("no se envió").
+            for st in value.get('statuses', []):
+                errores = st.get('errors') or []
+                log.info('WhatsApp estado %s -> %s %s', st.get('recipient_id'), st.get('status'), errores or '')
+                if st.get('status') == 'failed' and st.get('id'):
+                    e = errores[0] if errores else {}
+                    detalle = f"{e.get('code', '')} {e.get('title', '')} {(e.get('error_data') or {}).get('details', '')}"
+                    Mensaje.objects.filter(wa_message_id=st['id']).update(estado_envio='ERROR', error=detalle.strip()[:255])
     return procesados

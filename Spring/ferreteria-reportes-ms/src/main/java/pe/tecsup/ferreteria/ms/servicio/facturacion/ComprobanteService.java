@@ -284,7 +284,7 @@ public class ComprobanteService {
             case "CAJA" -> "BX";
             case "BOLSA" -> "BG";
             case "ROLLO" -> "RO";
-            case "GALON", "GALÓN" -> "GLL";
+            case "GLN", "GALON", "GALÓN" -> "GLL";
             default -> "NIU"; // unidad (UND, PZA…)
         };
     }

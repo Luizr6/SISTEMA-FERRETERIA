@@ -119,7 +119,7 @@ class LoginActivity : AppCompatActivity() {
         val campo = EditText(this).apply {
             setText(sesion.getBaseUrl())
             setSelection(text.length)
-            hint = "https://tu-dominio.ngrok-free.dev/"
+            hint = "https://ferreteria.tudominio.com/"
         }
         val contenedor = LinearLayout(this).apply {
             setPadding(56, 24, 56, 0)
@@ -127,7 +127,7 @@ class LoginActivity : AppCompatActivity() {
         }
         MaterialAlertDialogBuilder(this)
             .setTitle("Dirección del servidor")
-            .setMessage("Emulador: http://10.0.2.2:8000/\nCelular con Wi-Fi: http://IP-de-la-PC:8000/\nCelular con datos: la URL de ngrok")
+            .setMessage("Servidor en internet: https://tu-dominio/\nPruebas con la PC por Wi-Fi: http://IP-de-la-PC:8000/")
             .setView(contenedor)
             .setPositiveButton("Guardar") { _, _ ->
                 val url = campo.text.toString()

@@ -183,7 +183,7 @@ public class ComprobantePdfService {
             if (c.esAnulado()) {
                 Paragraph anulado = new Paragraph("COMPROBANTE ANULADO"
                         + (c.getFechaAnulacion() != null ? " el " + FECHA_HORA.format(c.getFechaAnulacion().atZone(zona)) : "")
-                        + (c.getMotivoAnulacion() != null ? " - " + c.getMotivoAnulacion() : ""), ANULADO);
+                        + (c.getMotivoAnulacion() != null && !c.getMotivoAnulacion().isBlank() ? " - " + c.getMotivoAnulacion() : ""), ANULADO);
                 anulado.setSpacingBefore(8);
                 doc.add(anulado);
             }

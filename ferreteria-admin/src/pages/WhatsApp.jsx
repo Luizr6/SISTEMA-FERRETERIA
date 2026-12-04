@@ -34,12 +34,19 @@ function Chat({ conv, onVolver, onCambio, onEliminada }) {
 
   useEffect(() => {
     let vivo = true
-    const cargar = () => whatsappService.mensajes(conv.id).then((m) => vivo && setMensajes(m)).catch(() => {})
+    const cargar = () => whatsappService.mensajes(conv.id)
+      .then((m) => vivo && setMensajes(m))
+      .catch((e) => {
+        if (vivo) setMensajes((prev) => {
+          if (prev === null) toast(errorMessage(e), 'error')
+          return prev ?? []
+        })
+      })
     setMensajes(null)
     cargar()
     const t = setInterval(cargar, 8000)
     return () => { vivo = false; clearInterval(t) }
-  }, [conv.id])
+  }, [conv.id, toast])
 
   useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }) }, [mensajes?.length])
 
@@ -232,6 +239,7 @@ export default function WhatsApp() {
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [sel, setSel] = useState(null)
+  const [chatRev, setChatRev] = useState(0)
   const [simular, setSimular] = useState(false)
   const { data: estado } = useCarga(() => whatsappService.estado(), [])
   const { data: convs, setData: setConvs, recargar } = useCarga(
@@ -266,7 +274,10 @@ export default function WhatsApp() {
     const lista = await whatsappService.conversaciones()
     setConvs(lista)
     const c = lista.find((x) => x.telefono === telefono.replace(/\D/g, ''))
-    if (c) setSel({ ...c })
+    if (c) {
+      setSel({ ...c })
+      setChatRev((n) => n + 1)
+    }
     avisos.refrescar()
   }
 
@@ -332,7 +343,7 @@ export default function WhatsApp() {
 
         <section className={sel ? '' : 'hidden lg:block'}>
           {sel ? (
-            <Chat key={sel.id} conv={sel} onVolver={() => setSel(null)}
+            <Chat key={`${sel.id}-${chatRev}`} conv={sel} onVolver={() => setSel(null)}
               onCambio={(c) => { setSel(c); setConvs((l) => l.map((x) => (x.id === c.id ? c : x))) }}
               onEliminada={(id) => { setSel(null); setConvs((l) => l.filter((x) => x.id !== id)); avisos.refrescar() }} />
           ) : (

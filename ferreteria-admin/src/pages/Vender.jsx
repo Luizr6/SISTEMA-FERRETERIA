@@ -83,6 +83,7 @@ export default function Vender() {
       const p = await carritoService.enviarPedido({ cliente: cli.id, observacion: venta.observacion })
       setListo({ tipo: 'pedido', dato: p })
       setCarrito(await carritoService.ver())
+      setVenta({ cliente: '', metodo_pago: 'EFECTIVO', observacion: '' })
       avisos.refrescar()
     } catch (e) {
       toast(errorMessage(e), 'error')
@@ -249,7 +250,7 @@ export default function Vender() {
 
                 {carrito.alertas.length > 0 && <Aviso tono="aviso">{carrito.alertas.join(' ')}</Aviso>}
 
-                <button className="btn-primary w-full py-3 text-base" disabled={ocupado || !carrito.puede_confirmar || caja === null}
+                <button className="btn-primary w-full py-3 text-base" disabled={ocupado || !carrito.puede_confirmar || !caja}
                   onClick={cobrar} title={caja === null ? 'Abre tu caja para cobrar' : undefined}>
                   {caja === null ? 'Abre tu caja para cobrar' : `Cobrar ${money(carrito.total)}`}
                 </button>

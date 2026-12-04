@@ -71,9 +71,13 @@ export default function Login() {
       await login(form.username.trim(), form.password)
       navigate(location.state?.from?.pathname || '/', { replace: true })
     } catch (err) {
-      setError(err.response?.status === 401
-        ? 'Usuario o contraseña incorrectos.'
-        : 'No hay conexión con el servidor. Revisa que Django esté corriendo en el puerto 8000.')
+      if (err.response?.status === 401) {
+        setError('Usuario o contraseña incorrectos.')
+      } else if (err.response) {
+        setError(errorMessage(err))
+      } else {
+        setError('No hay conexión con el servidor. Revisa que Django esté corriendo en el puerto 8000.')
+      }
     } finally {
       setLoading(false)
     }

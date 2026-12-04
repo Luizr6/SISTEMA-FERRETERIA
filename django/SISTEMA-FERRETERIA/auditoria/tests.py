@@ -73,3 +73,33 @@ class EnvioAlMicroservicioTests(APITestCase):
     def test_sin_url_no_envia_nada(self):
         self.client.post('/api/auth/login/', {'username': 'admin', 'password': 'x12345'}, format='json')
         self.post.assert_not_called()
+
+
+@override_settings(MS_NOTIFICACIONES={'URL': 'http://ms-notif.prueba/api/notificaciones/eventos',
+                                      'API_KEY': 'clave-x', 'TIMEOUT': 1, 'SINCRONO': True})
+class EnvioAlMicroservicioNotificacionesTests(APITestCase):
+    """Django -> microservicio Spring Boot de notificaciones (:8082)."""
+
+    def setUp(self):
+        self.admin = Usuario.objects.create_user('admin_notif', password='x12345', rol='ADMIN')
+        cat = Categoria.objects.create(nombre='Ferretería')
+        self.p = Producto.objects.create(codigo='N1', nombre='Clavos', categoria=cat,
+                                         precio_compra=5, precio_venta=Decimal('10.00'), stock_actual=20)
+        parche = mock.patch('auditoria.notificaciones_cliente._post', return_value=201)
+        self.post = parche.start()
+        self.addCleanup(parche.stop)
+
+    def test_crear_pedido_envia_notificacion(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            ventas_services.crear_pedido(detalles=[{'producto': self.p, 'cantidad': 2}], contacto_nombre='Luis')
+        self.post.assert_called_once()
+        url, api_key, payload, _ = self.post.call_args.args
+        self.assertEqual(api_key, 'clave-x')
+        self.assertEqual(payload['tipo'], 'PEDIDO_NUEVO')
+        self.assertEqual(payload['origen'], 'DJANGO')
+
+    def test_microservicio_caido_no_rompe_pedido(self):
+        self.post.side_effect = OSError('conexión rechazada')
+        with self.captureOnCommitCallbacks(execute=True):
+            p = ventas_services.crear_pedido(detalles=[{'producto': self.p, 'cantidad': 1}], contacto_nombre='Ana')
+        self.assertTrue(p.numero.startswith('P-'))

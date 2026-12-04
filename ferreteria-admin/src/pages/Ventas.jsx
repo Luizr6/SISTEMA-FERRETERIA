@@ -153,7 +153,7 @@ export default function Ventas() {
               <li key={r.vendedor_id} className="grid grid-cols-[120px_1fr_auto] items-center gap-3 text-sm">
                 <span className="truncate font-semibold">{r.vendedor}</span>
                 <span className="h-2 rounded-full bg-gris-100">
-                  <span className="block h-full rounded-full bg-gris-1000"
+                  <span className="block h-full rounded-full bg-gris-900"
                     style={{ width: `${(Number(r.total) / Number(resumen.por_vendedor[0].total)) * 100}%` }} />
                 </span>
                 <span className="cifra font-semibold">{money(r.total)} <span className="font-normal text-gris-500">({r.cantidad})</span></span>

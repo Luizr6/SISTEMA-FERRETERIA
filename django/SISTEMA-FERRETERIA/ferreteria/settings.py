@@ -254,6 +254,10 @@ WHATSAPP = {
     'APP_SECRET': env('WHATSAPP_APP_SECRET'),
     'API_VERSION': env('WHATSAPP_API_VERSION', 'v21.0'),
 }
+# Las pruebas automáticas nunca usan las credenciales reales del .env: no envían mensajes
+# por WhatsApp ni llaman a la IA (las pruebas que lo necesitan la simulan con override_settings).
+if 'test' in sys.argv:
+    WHATSAPP.update(TOKEN='', PHONE_NUMBER_ID='', APP_SECRET='')
 
 
 # ---------------------------------------------------------------------------
@@ -278,6 +282,8 @@ IA = {
     # Mensajes previos de la conversación que se envían como contexto ("dame 20" -> ¿de qué?)
     'HISTORIAL': int(env('IA_HISTORIAL_MENSAJES') or 4),
 }
+if 'test' in sys.argv:
+    IA['API_KEY'] = ''
 
 
 # ---------------------------------------------------------------------------
@@ -299,6 +305,19 @@ MS_REPORTES = {
     'URL': _ms_base.rstrip('/'),                          # ej. http://localhost:8081/api
     'TIMEOUT': int(env('MS_REPORTES_TIMEOUT') or 8),
 }
+
+# Segundo microservicio en Spring Boot: notificaciones por correo SMTP (:8082) - opcional
+MS_NOTIFICACIONES = {
+    'URL': env('MS_NOTIFICACIONES_URL'),                  # ej. http://localhost:8082/api/notificaciones/eventos
+    'API_KEY': env('MS_API_KEY', 'clave-servicio-dev-2026'),
+    'TIMEOUT': 3,
+    'SINCRONO': env_bool('MS_NOTIFICACIONES_SINCRONO', False),
+}
+
+if 'test' in sys.argv:
+    MS_AUDITORIA['URL'] = ''
+    MS_REPORTES['URL'] = ''
+    MS_NOTIFICACIONES['URL'] = ''
 
 
 LOGGING = {

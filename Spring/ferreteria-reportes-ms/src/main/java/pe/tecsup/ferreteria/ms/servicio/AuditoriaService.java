@@ -51,12 +51,15 @@ public class AuditoriaService {
     private final EventoAuditoriaRepository repo;
     private final ObjectMapper json;
     private final FerreteriaProperties props;
+    private final NotificacionesCliente notificaciones;
     private final ZoneId zona;
 
-    public AuditoriaService(EventoAuditoriaRepository repo, ObjectMapper json, FerreteriaProperties props) {
+    public AuditoriaService(EventoAuditoriaRepository repo, ObjectMapper json,
+                            FerreteriaProperties props, NotificacionesCliente notificaciones) {
         this.repo = repo;
         this.json = json;
         this.props = props;
+        this.notificaciones = notificaciones;
         this.zona = props.zona();
     }
 
@@ -98,7 +101,14 @@ public class AuditoriaService {
                 throw new IllegalArgumentException("El campo datos no es un JSON válido.");
             }
         }
-        return aRespuesta(repo.save(e));
+        EventoAuditoria guardado = repo.save(e);
+        if (nivel == NivelEvento.CRITICO) {
+            notificaciones.enviar(
+                    "ALERTA_CRITICA", "CRITICO", r.modulo(),
+                    "Alerta crítica de seguridad: " + tipo,
+                    descripcion, String.valueOf(guardado.getId()));
+        }
+        return aRespuesta(guardado);
     }
 
     /** Evento generado por el propio microservicio (por ejemplo, al exportar un PDF). */

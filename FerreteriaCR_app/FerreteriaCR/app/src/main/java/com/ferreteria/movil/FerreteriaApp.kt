@@ -41,7 +41,10 @@ class FerreteriaApp : Application(), Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityResumed(activity: Activity) {
-        if (activity !is PinActivity) TokenManager.getInstance(this).marcarActividad()
+        if (activity is PinActivity) return
+        val sesion = TokenManager.getInstance(this)
+        if (sesion.isLoggedIn() && sesion.tienePin() && sesion.debeBloquear()) return
+        sesion.marcarActividad()
     }
 
     private fun crearCanalNotificaciones() {

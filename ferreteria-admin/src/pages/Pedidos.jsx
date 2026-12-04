@@ -33,7 +33,7 @@ function ClienteComprobante({ valor, onChange }) {
 
   if (valor) {
     return (
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-gris-200 bg-white px-3 py-2 text-sm">
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-gris-200 bg-superficie px-3 py-2 text-sm">
         <span className="min-w-0 truncate"><b>{valor.nombre}</b>
           {valor.numero_documento && <span className="text-gris-500"> · {valor.tipo_documento} {valor.numero_documento}</span>}</span>
         <button type="button" className="text-acento-600 hover:underline" onClick={() => onChange(null)}>Cambiar</button>
@@ -45,7 +45,7 @@ function ClienteComprobante({ valor, onChange }) {
       <input className="input" placeholder="Buscar cliente por nombre, DNI o RUC" value={texto}
         onChange={(e) => setTexto(e.target.value)} aria-label="Buscar cliente" />
       {opciones.length > 0 && (
-        <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-gris-200 bg-white shadow-lg">
+        <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-gris-200 bg-superficie shadow-lg">
           {opciones.map((c) => (
             <li key={c.id}>
               <button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-gris-50"

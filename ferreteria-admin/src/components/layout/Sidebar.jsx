@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import {
-  BarChart3, ClipboardCheck, KeyRound, LayoutDashboard, LogOut, MessageCircle, Package, ReceiptText,
+  BarChart3, Bell, ClipboardCheck, KeyRound, LayoutDashboard, LogOut, MessageCircle, Package, ReceiptText,
   ScrollText, ShoppingCart, Truck, UserCog, Users, Wallet, Warehouse, X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -43,6 +43,7 @@ const grupos = [
     links: [
       { to: '/reportes', label: 'Reportes', icon: BarChart3, admin: true },
       { to: '/bitacora', label: 'Bitácora', icon: ScrollText, admin: true },
+      { to: '/notificaciones', label: 'Notificaciones', icon: Bell, admin: true },
     ],
   },
 ]

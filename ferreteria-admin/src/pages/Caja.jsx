@@ -264,7 +264,7 @@ export default function Caja() {
       setCaja(await cajaService.actual())
     } catch (e) {
       toast(errorMessage(e), 'error')
-      setCaja(null)
+      setCaja((prev) => (prev === undefined ? null : prev))
     }
   }
 

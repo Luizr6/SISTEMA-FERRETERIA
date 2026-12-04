@@ -13,11 +13,17 @@ export default function ImportarCsv({ onListo, onCerrar }) {
   const [cargando, setCargando] = useState(false)
 
   const plantilla = async () => {
-    const blob = await productosService.plantillaCsv()
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = 'plantilla_productos.csv'
-    a.click()
+    try {
+      const blob = await productosService.plantillaCsv()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'plantilla_productos.csv'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (e) {
+      setError(errorMessage(e))
+    }
   }
 
   const subir = async () => {
@@ -75,7 +81,7 @@ export default function ImportarCsv({ onListo, onCerrar }) {
 
       <label className={`flex cursor-pointer flex-col items-center rounded-[14px] border-2 border-dashed px-4 py-8 text-center transition ${
         archivo ? 'border-gris-300 bg-gris-100' : 'border-gris-200 hover:border-gris-300 hover:bg-gris-50'}`}>
-        <FileSpreadsheet className="h-8 w-8 text-gris-1000" />
+        <FileSpreadsheet className="h-8 w-8 text-gris-900" />
         <span className="mt-2 text-sm font-semibold">{archivo ? archivo.name : 'Elige un archivo .csv'}</span>
         <span className="text-xs text-gris-500">máximo 5 MB</span>
         <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => setArchivo(e.target.files[0] || null)} />

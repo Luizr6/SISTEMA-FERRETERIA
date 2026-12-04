@@ -184,7 +184,7 @@ def responder(pregunta=''):
             {'role': 'system', 'content': INSTRUCCIONES},
             {'role': 'user', 'content': 'DATOS DEL NEGOCIO:\n' + json.dumps(f, ensure_ascii=False, default=str) +
                                         '\n\n' + (f'PREGUNTA DEL ADMINISTRADOR: {pregunta.strip()}' if pregunta.strip()
-                                                  else 'Dame el resumen del negocio de hoy.')},
+                                                else 'Dame el resumen del negocio de hoy.')},
         ]
         try:
             for _ in range(2):  # si la redacción sale dañada, se intenta una vez más

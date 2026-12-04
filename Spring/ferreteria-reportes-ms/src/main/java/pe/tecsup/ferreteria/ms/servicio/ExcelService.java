@@ -16,6 +16,7 @@ import org.apache.poi.ss.usermodel.FillPatternType;
 import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.util.WorkbookUtil;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 
@@ -136,7 +137,7 @@ public class ExcelService {
         }
 
         void hoja(String nombre, List<String> titulos, List<Object[]> filas) {
-            Sheet hoja = wb.createSheet(nombre.length() > 31 ? nombre.substring(0, 31) : nombre);
+            Sheet hoja = wb.createSheet(WorkbookUtil.createSafeSheetName(nombre));
             Row r0 = hoja.createRow(0);
             for (int i = 0; i < titulos.size(); i++) {
                 Cell c = r0.createCell(i);

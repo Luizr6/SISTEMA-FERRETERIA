@@ -326,7 +326,7 @@ export function KardexGerencial() {
             <input className="input" placeholder="Producto (ej. alambre, cemento)" aria-label="Producto" value={texto}
               onChange={(e) => setTexto(e.target.value)} />
             {opciones.length > 0 && (
-              <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-gris-200 bg-white shadow-lg">
+              <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-gris-200 bg-superficie shadow-lg">
                 {opciones.map((p) => (
                   <li key={p.id}>
                     <button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-gris-50" onClick={() => elegir(p)}>

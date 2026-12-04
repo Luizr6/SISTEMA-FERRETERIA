@@ -40,7 +40,7 @@ def enviar_texto(telefono, texto):
     except urllib.error.HTTPError as e:
         detalle = e.read().decode(errors='ignore')[:250]
         log.warning('WhatsApp HTTP %s: %s', e.code, detalle)
-        return 'ERROR', None, f'HTTP {e.code}: {detalle}'
+        return 'ERROR', None, f'HTTP {e.code}: {detalle}'[:255]  # el campo Mensaje.error admite 255
     except Exception as e:  # noqa: BLE001 - red caída, timeout, etc.
         log.warning('WhatsApp error: %s', e)
         return 'ERROR', None, str(e)[:250]

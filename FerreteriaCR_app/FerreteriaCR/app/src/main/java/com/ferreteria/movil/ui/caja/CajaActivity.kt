@@ -29,7 +29,10 @@ import kotlin.math.abs
  * Si el backend rechazó un cobro porque la caja está cerrada, ofrece abrirla. Devuelve true si lo manejó.
  */
 fun android.app.Activity.ofrecerAbrirCaja(mensaje: String): Boolean {
-    if (!mensaje.contains("caja", ignoreCase = true)) return false
+    val esCajaCerrada = mensaje.contains("Abre tu caja", ignoreCase = true) ||
+        mensaje.contains("caja está cerrada", ignoreCase = true) ||
+        mensaje.contains("caja cerrada", ignoreCase = true)
+    if (!esCajaCerrada) return false
     MaterialAlertDialogBuilder(this)
         .setTitle("Tu caja está cerrada")
         .setMessage("$mensaje\n\nÁbrela con el efectivo que tienes para dar vuelto y vuelve a intentarlo.")
