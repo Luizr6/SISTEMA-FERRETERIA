@@ -31,7 +31,7 @@ class TokenManager private constructor(context: Context) {
         private const val KEY_ULTIMA_ACTIVIDAD = "ultima_actividad"
 
         /** Emulador de Android Studio -> localhost de la PC. */
-        const val DEFAULT_BASE_URL = "http://10.0.2.2:8000/"
+        const val DEFAULT_BASE_URL = "https://ferreteria-django.onrender.com/"
 
         /** Tiempo fuera de la app después del cual se pide el PIN. */
         const val MINUTOS_BLOQUEO = 30L

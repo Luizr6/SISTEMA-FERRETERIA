@@ -1,0 +1,819 @@
+{
+  "info": {
+    "name": "Pruebas_Ferreteria_CyR",
+    "description": "Suite de pruebas automatizadas para el Sistema Integrado de Ferretería C&R (Django :8000, Spring Reportes :8081 y Spring Notificaciones :8082).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "django_url",
+      "value": "http://localhost:8000/api"
+    },
+    {
+      "key": "ms_reportes_url",
+      "value": "http://localhost:8081/api"
+    },
+    {
+      "key": "ms_notif_url",
+      "value": "http://localhost:8082/api"
+    },
+    {
+      "key": "admin_user",
+      "value": "demo_admin"
+    },
+    {
+      "key": "admin_pass",
+      "value": "Demo1234!"
+    },
+    {
+      "key": "ms_api_key",
+      "value": "clave-servicio-dev-2026"
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "cliente_test_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Backend Django (:8000)",
+      "item": [
+        {
+          "name": "01. Auth - Login Admin (200 OK)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{django_url}}/auth/login/",
+              "host": [
+                "{{django_url}}"
+              ],
+              "path": [
+                "auth",
+                "login",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{admin_user}}\",\n  \"password\": \"{{admin_pass}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK en login admin', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Tiempo de respuesta < 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "pm.test('Retorna tokens JWT access y refresh', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('access');",
+                  "    pm.expect(json).to.have.property('refresh');",
+                  "    pm.collectionVariables.set('access_token', json.access);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Auth - Login Credenciales Inválidas (401 Unauthorized)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{django_url}}/auth/login/",
+              "host": [
+                "{{django_url}}"
+              ],
+              "path": [
+                "auth",
+                "login",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"demo_admin\",\n  \"password\": \"ClaveIncorrecta999!\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401 ante credenciales inválidas', function () { pm.response.to.have.status(401); });",
+                  "pm.test('Tiempo de respuesta < 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "pm.test('Respuesta de error en JSON estructurado', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Dashboard - Indicadores Generales (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{django_url}}/dashboard/",
+              "host": [
+                "{{django_url}}"
+              ],
+              "path": [
+                "dashboard",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK en dashboard', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Tiempo de respuesta < 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "pm.test('Estructura JSON de métricas válida', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.be.an('object');",
+                  "    pm.expect(Object.keys(json).length).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Productos - Listar Catálogo (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{django_url}}/productos/",
+              "host": [
+                "{{django_url}}"
+              ],
+              "path": [
+                "productos",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK en catálogo de productos', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Tiempo de respuesta < 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "pm.test('Retorna productos con campos clave', function () {",
+                  "    const json = pm.response.json();",
+                  "    const lista = Array.isArray(json) ? json : (json.results || []);",
+                  "    pm.expect(lista.length).to.be.above(0);",
+                  "    pm.expect(lista[0]).to.have.property('codigo');",
+                  "    pm.expect(lista[0]).to.have.property('nombre');",
+                  "    pm.expect(lista[0]).to.have.property('stock_actual');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Productos - Detalle Inexistente (404 Not Found)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{django_url}}/productos/999999/",
+              "host": [
+                "{{django_url}}"
+              ],
+              "path": [
+                "productos",
+                "999999",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404 para producto inexistente', function () { pm.response.to.have.status(404); });",
+                  "pm.test('Tiempo de respuesta < 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "pm.test('Respuesta JSON de error presente', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06. Clientes - Crear Cliente de Prueba (201 Created)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{django_url}}/clientes/",
+              "host": [
+                "{{django_url}}"
+              ],
+              "path": [
+                "clientes",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo_documento\": \"DNI\",\n  \"numero_documento\": \"79887766\",\n  \"nombre\": \"Cliente Prueba Postman\",\n  \"telefono\": \"999888777\",\n  \"direccion\": \"Av. Prueba 123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created al registrar cliente', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Tiempo de respuesta < 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "pm.test('Cliente retornado contiene id y nombre', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('id');",
+                  "    pm.expect(json.nombre).to.eql('Cliente Prueba Postman');",
+                  "    pm.collectionVariables.set('cliente_test_id', json.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07. Clientes - Validación Datos Inválidos (400 Bad Request)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{django_url}}/clientes/",
+              "host": [
+                "{{django_url}}"
+              ],
+              "path": [
+                "clientes",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo_documento\": \"DNI\",\n  \"numero_documento\": \"\",\n  \"nombre\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 Bad Request por campos inválidos', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Tiempo de respuesta < 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "pm.test('Devuelve detalle JSON de validación', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08. Clientes - Eliminar Cliente de Prueba (204 No Content)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{django_url}}/clientes/{{cliente_test_id}}/",
+              "host": [
+                "{{django_url}}"
+              ],
+              "path": [
+                "clientes",
+                "{{cliente_test_id}}",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 o 200 al eliminar cliente de prueba', function () { pm.expect(pm.response.code).to.be.oneOf([200, 204]); });",
+                  "pm.test('Tiempo de respuesta < 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09. Ventas - Listar Historial de Ventas (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{django_url}}/ventas/",
+              "host": [
+                "{{django_url}}"
+              ],
+              "path": [
+                "ventas",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK en historial de ventas', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Tiempo de respuesta < 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "pm.test('Respuesta JSON válida', function () {",
+                  "    const json = pm.response.json();",
+                  "    const lista = Array.isArray(json) ? json : (json.results || []);",
+                  "    pm.expect(lista).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Pedidos - Listar Bandeja de Pedidos (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{django_url}}/pedidos/",
+              "host": [
+                "{{django_url}}"
+              ],
+              "path": [
+                "pedidos",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK en bandeja de pedidos', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Tiempo de respuesta < 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "pm.test('Respuesta JSON válida', function () {",
+                  "    const json = pm.response.json();",
+                  "    const lista = Array.isArray(json) ? json : (json.results || []);",
+                  "    pm.expect(lista).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Microservicio Reportes (:8081)",
+      "item": [
+        {
+          "name": "11. MS Reportes - Health Check Público (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{ms_reportes_url}}/salud",
+              "host": [
+                "{{ms_reportes_url}}"
+              ],
+              "path": [
+                "salud"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK en salud de :8081', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Tiempo de respuesta < 1500 ms', function () { pm.expect(pm.response.responseTime).to.be.below(1500); });",
+                  "pm.test('Retorna JSON con estado operativo', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12. MS Reportes - Stock Crítico con JWT (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{ms_reportes_url}}/reportes/stock-critico",
+              "host": [
+                "{{ms_reportes_url}}"
+              ],
+              "path": [
+                "reportes",
+                "stock-critico"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK en reporte stock crítico', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Tiempo de respuesta < 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "pm.test('Estructura JSON válida', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13. MS Reportes - Comprobantes Emitidos UBL (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{ms_reportes_url}}/comprobantes?estado=EMITIDO",
+              "host": [
+                "{{ms_reportes_url}}"
+              ],
+              "path": [
+                "comprobantes"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "EMITIDO"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK en listado de comprobantes', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Tiempo de respuesta < 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "pm.test('Retorna JSON válido', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.not.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14. MS Reportes - Resumen Auditoría 7 días (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{ms_reportes_url}}/auditoria/resumen?dias=7",
+              "host": [
+                "{{ms_reportes_url}}"
+              ],
+              "path": [
+                "auditoria",
+                "resumen"
+              ],
+              "query": [
+                {
+                  "key": "dias",
+                  "value": "7"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK en resumen de auditoría', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Tiempo de respuesta < 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "pm.test('Retorna objeto JSON de métricas', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Microservicio Notificaciones (:8082)",
+      "item": [
+        {
+          "name": "15. MS Notificaciones - Health Check Público (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{ms_notif_url}}/salud",
+              "host": [
+                "{{ms_notif_url}}"
+              ],
+              "path": [
+                "salud"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK en salud de :8082', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Tiempo de respuesta < 1500 ms', function () { pm.expect(pm.response.responseTime).to.be.below(1500); });",
+                  "pm.test('Retorna estado y configuración de canal', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16. MS Notificaciones - Acceso Sin Token (401/403 Spring Security)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{ms_notif_url}}/notificaciones",
+              "host": [
+                "{{ms_notif_url}}"
+              ],
+              "path": [
+                "notificaciones"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Spring Security bloquea petición sin JWT (401 o 403)', function () { pm.expect(pm.response.code).to.be.oneOf([401, 403]); });",
+                  "pm.test('Tiempo de respuesta < 1500 ms', function () { pm.expect(pm.response.responseTime).to.be.below(1500); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17. MS Notificaciones - Resumen 7 días con JWT Admin (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{ms_notif_url}}/notificaciones/resumen?dias=7",
+              "host": [
+                "{{ms_notif_url}}"
+              ],
+              "path": [
+                "notificaciones",
+                "resumen"
+              ],
+              "query": [
+                {
+                  "key": "dias",
+                  "value": "7"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK en resumen de notificaciones', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Tiempo de respuesta < 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "pm.test('Retorna métricas en JSON', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18. MS Notificaciones - Evento Payload Inválido (400 Bad Request)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{ms_api_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ms_notif_url}}/notificaciones/eventos",
+              "host": [
+                "{{ms_notif_url}}"
+              ],
+              "path": [
+                "notificaciones",
+                "eventos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo_evento\": \"\",\n  \"asunto\": \"\",\n  \"mensaje\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 Bad Request ante DTO inválido', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Tiempo de respuesta < 1500 ms', function () { pm.expect(pm.response.responseTime).to.be.below(1500); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19. MS Notificaciones - Registrar Evento Válido con X-API-Key (201 Created)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{ms_api_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ms_notif_url}}/notificaciones/eventos",
+              "host": [
+                "{{ms_notif_url}}"
+              ],
+              "path": [
+                "notificaciones",
+                "eventos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"AVISO_MANUAL\",\n  \"nivel\": \"INFO\",\n  \"origen\": \"POSTMAN_TEST\",\n  \"modulo\": \"pruebas\",\n  \"titulo\": \"Validación automatizada Postman - Ferretería C&R\",\n  \"mensaje\": \"Prueba automatizada ejecutada desde la colección Pruebas_Ferreteria_CyR.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created al registrar evento de notificación', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Tiempo de respuesta < 15000 ms (incluye envío SMTP)', function () { pm.expect(pm.response.responseTime).to.be.below(15000); });",
+                  "pm.test('Respuesta JSON incluye id, tipo y estado', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('id');",
+                  "    pm.expect(json).to.have.property('tipo', 'AVISO_MANUAL');",
+                  "    pm.expect(json).to.have.property('estado');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
